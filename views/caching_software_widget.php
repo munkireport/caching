@@ -1,6 +1,6 @@
 <div class="col-lg-4 col-md-6">
     <div class="panel panel-default" id="caching-software-widget">
-        <div class="panel-heading" data-container="body">
+        <div class="panel-heading" data-container="body" data-i18n="[title]caching.tooltips.software">
             <h3 class="panel-title"><i class="fa fa-cubes"></i>
                 <span data-i18n="caching.widget_software_title"></span>
                 <list-link data-url="/show/listing/caching/caching"></list-link>

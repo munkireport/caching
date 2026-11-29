@@ -1,0 +1,13 @@
+type: scrollbox
+widget_id: caching-enabled-devices-widget
+api_url: /module/caching/caching_enabled_devices
+i18n_title: caching.widget_enabled_devices
+i18n_tooltip: caching.tooltips.enabled_devices
+icon: fa-hdd-o
+listing_link: /show/listing/caching/caching
+search_key: computer_name
+url_type: client_detail
+badge: none
+clickable_url: /clients/detail/{serial_number}#tab_caching-tab
+
+

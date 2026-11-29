@@ -1,11 +1,11 @@
-i18n_title: caching.reporttitle_legacy
+i18n_title: caching.listing_title_legacy
 js_link: module/caching/js/caching
-not_null_column: caching.collectiondateepoch
+not_null_column: caching.publicaddress
 table:
   - column: machine.computer_name
     i18n_header: listing.computername
     formatter: clientDetail
-    tab_link: tab_caching-tab
+    tab_link: caching-tab
   - column: reportdata.serial_number
     i18n_header: serial
   - {i18n_header: caching.date, column: caching.collectiondateepoch, formatter: timestampToMoment}

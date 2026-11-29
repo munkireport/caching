@@ -1,6 +1,6 @@
 <div class="col-lg-4 col-md-6">
     <div class="panel panel-default" id="caching-icloud-widget">
-        <div class="panel-heading" data-container="body">
+        <div class="panel-heading" data-container="body" data-i18n="[title]caching.tooltips.icloud">
             <h3 class="panel-title"><i class="fa fa-cloud"></i>
                 <span data-i18n="caching.widget_icloud_title"></span>
                 <list-link data-url="/show/listing/caching/caching"></list-link>
@@ -38,10 +38,13 @@ $(document).on('appUpdate', function(e, lang) {
         }
 
         if(data.other != "0"){
-            panel.append(' <a href="'+baseUrl+'" class="btn btn-info"><span class="bigger-150">'+fileSize(data.other, 2)+'</span><br>'+i18n.t('caching.otherdata')+'</a>');
+            panel.append(' <a href="'+baseUrl+'" class="btn btn-info" data-toggle="tooltip" data-placement="bottom" title="'+i18n.t('caching.tooltips.otherdata')+'"><span class="bigger-150">'+fileSize(data.other, 2)+'</span><br>'+i18n.t('caching.otherdata')+'</a>');
         } else if(data.other) {
-            panel.append(' <a href="'+baseUrl+'" class="btn btn-info disabled"><span class="bigger-150">'+fileSize(data.other, 2)+'</span><br>'+i18n.t('caching.otherdata')+'</a>');
+            panel.append(' <a href="'+baseUrl+'" class="btn btn-info disabled" data-toggle="tooltip" data-placement="bottom" title="'+i18n.t('caching.tooltips.otherdata')+'"><span class="bigger-150">'+fileSize(data.other, 2)+'</span><br>'+i18n.t('caching.otherdata')+'</a>');
         }
+        
+        // Initialize tooltips for dynamically created buttons
+        $('#caching-icloud-widget .btn[data-toggle="tooltip"]').tooltip();
     });
 });
 </script>
