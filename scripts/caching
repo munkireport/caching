@@ -10,6 +10,7 @@ fi
 DARWINVERSION=$(/usr/bin/uname -r | /usr/bin/cut -d . -f 1)
 CWD=$(dirname $0)
 CACHEDIR="$CWD/cache/"
+mkdir -p "$CACHEDIR"
 
 
 # If Darwin versin is 11 (OS X 10.7) or lower
@@ -31,11 +32,65 @@ elif [[ ${DARWINVERSION} -le 16 ]]; then
 # Everything else, i.e. Darwin versin is 17 (macOS 10.13) or higher
 else
 
-    # Get caching server data
-    MANAGER=$(/usr/bin/AssetCacheManagerUtil -aj status 2>/dev/null)
+    # Function to retry a command with exponential backoff
+    retry_command() {
+        local cmd="$1"
+        local max_attempts=3
+        local attempt=1
+        local delay=1
+        local result=""
+        
+        while [ $attempt -le $max_attempts ]; do
+            result=$(eval "$cmd" 2>/dev/null)
+            if [ $? -eq 0 ] && [ -n "$result" ]; then
+                echo "$result"
+                return 0
+            fi
+            if [ $attempt -lt $max_attempts ]; then
+                sleep $delay
+                delay=$((delay * 2))
+            fi
+            attempt=$((attempt + 1))
+        done
+        
+        return 1
+    }
 
-    # Get cache locator data
-    LOCATOR=$(/usr/bin/AssetCacheLocatorUtil -j 2>/dev/null)
+    # Get caching server data with retry
+    MANAGER_RAW=$(retry_command '/usr/bin/AssetCacheManagerUtil -aj status')
+    if [ $? -ne 0 ] || [ -z "$MANAGER_RAW" ]; then
+        echo "Error: Failed to get AssetCacheManagerUtil status after retries"
+        exit 1
+    fi
+
+    # Ceil MaxCachePressureLast1Hour from JSON when present (avoids a second Manager call)
+    MANAGER="$MANAGER_RAW"
+    if [[ "$MANAGER" =~ \"MaxCachePressureLast1Hour\":([0-9.]+) ]]; then
+        PRESSURE_RAW="${BASH_REMATCH[1]}"
+        PRESSURE_VALUE=$(awk -v p="$PRESSURE_RAW" 'BEGIN { printf "%d", int(p + 0.999999) }')
+        MANAGER="${MANAGER/\"MaxCachePressureLast1Hour\":$PRESSURE_RAW/\"MaxCachePressureLast1Hour\":$PRESSURE_VALUE}"
+    fi
+
+    # Get cache locator data with retry
+    # Note: This may fail if caching is disabled or AssetCacheLocatorUtil prints stderr/errors (e.g. OS_dispatch_data)
+    # AssetCacheLocatorUtil -j emits an object: {"results":{"reachability":[...], ...}}
+    LOCATOR=$(retry_command '/usr/bin/AssetCacheLocatorUtil -j')
+    if [ $? -ne 0 ] || [ -z "$LOCATOR" ]; then
+        LOCATOR="[]"
+    else
+        # Accept object ({), array ([), or comma-prefixed fragment; discard anything else
+        case "$LOCATOR" in
+            \{*|\[*|,*) ;;
+            *) LOCATOR="[]" ;;
+        esac
+    fi
+
+    # Validate that we have the expected data structure
+    # Note: This checks for field presence, not values - works even if Activated/Active are false
+    if [[ ! "$MANAGER" =~ "result" ]] || [[ ! "$MANAGER" =~ "Activated" ]]; then
+        echo "Error: Invalid AssetCacheManagerUtil output"
+        exit 1
+    fi
 
     # Merge the two variables as an invalid JSON
     CACHINGOUTPUT="${MANAGER}${LOCATOR}]"
@@ -45,18 +100,67 @@ else
 
     if [[ -f '/Library/Application Support/Apple/AssetCache/Metrics/Metrics.db' ]] ; then
         # Exact Metrics, only available on 10.13.4 and higher
-        EXACT_METRICS=$(/usr/bin/sqlite3 "/Library/Application Support/Apple/AssetCache/Metrics/Metrics.db" <<!
-.headers off
+        # Retry the sqlite query with a temporary query file
+        SQL_QUERY=".headers off
 .mode csv
-SELECT ZCREATIONDATE AS collectiondateepoch, ZREQUESTSFROMPEER AS requestsfrompeers, ZREQUESTSFROMCLIENT AS requestsfromclients, ZBYTESPURGEDYOUNGERTHAN1DAY AS bytespurgedyoungerthan1day, ZBYTESPURGEDYOUNGERTHAN7DAYS AS bytespurgedyoungerthan7days, ZBYTESPURGEDYOUNGERTHAN30DAYS AS bytespurgedyoungerthan30days, ZBYTESPURGEDTOTAL AS bytespurgedtotal, ZBYTESFROMPEERTOCLIENT AS bytesfrompeerstoclients, ZBYTESFROMORIGINTOPEER AS bytesfromorigintopeers, ZBYTESFROMORIGINTOCLIENT AS bytesfromorigintoclients, ZBYTESFROMCACHETOPEER AS bytesfromcachetopeers, ZBYTESFROMCACHETOCLIENT AS bytesfromcachetoclients, ZBYTESDROPPED AS bytesdropped, ZREPLIESFROMPEERTOCLIENT AS repliesfrompeerstoclients, ZREPLIESFROMORIGINTOPEER AS repliesfromorigintopeers, ZREPLIESFROMORIGINTOCLIENT AS repliesfromorigintoclients, ZREPLIESFROMCACHETOPEER AS repliesfromcachetopeers, ZREPLIESFROMCACHETOCLIENT AS repliesfromcachetoclients, ZBYTESIMPORTEDBYXPC AS bytesimportedbyxpc, ZBYTESIMPORTEDBYHTTP AS bytesimportedbyhttp, ZIMPORTSBYXPC AS importsbyxpc, ZIMPORTSBYHTTP AS importsbyhttp FROM ZMETRIC;
-!)
-        # Clean up returns to prevent JSON from complaining
-        EXACT_METRICS='"'$(echo "${EXACT_METRICS}" | tr '\r\n' _)'"'
+SELECT ZCREATIONDATE AS collectiondateepoch, ZREQUESTSFROMPEER AS requestsfrompeers, ZREQUESTSFROMCLIENT AS requestsfromclients, ZBYTESPURGEDYOUNGERTHAN1DAY AS bytespurgedyoungerthan1day, ZBYTESPURGEDYOUNGERTHAN7DAYS AS bytespurgedyoungerthan7days, ZBYTESPURGEDYOUNGERTHAN30DAYS AS bytespurgedyoungerthan30days, ZBYTESPURGEDTOTAL AS bytespurgedtotal, ZBYTESFROMPEERTOCLIENT AS bytesfrompeerstoclients, ZBYTESFROMORIGINTOPEER AS bytesfromorigintopeers, ZBYTESFROMORIGINTOCLIENT AS bytesfromorigintoclients, ZBYTESFROMCACHETOPEER AS bytesfromcachetopeers, ZBYTESFROMCACHETOCLIENT AS bytesfromcachetoclients, ZBYTESDROPPED AS bytesdropped, ZREPLIESFROMPEERTOCLIENT AS repliesfrompeerstoclients, ZREPLIESFROMORIGINTOPEER AS repliesfromorigintopeers, ZREPLIESFROMORIGINTOCLIENT AS repliesfromorigintoclients, ZREPLIESFROMCACHETOPEER AS repliesfromcachetopeers, ZREPLIESFROMCACHETOCLIENT AS repliesfromcachetoclients, ZBYTESIMPORTEDBYXPC AS bytesimportedbyxpc, ZBYTESIMPORTEDBYHTTP AS bytesimportedbyhttp, ZIMPORTSBYXPC AS importsbyxpc, ZIMPORTSBYHTTP AS importsbyhttp FROM ZMETRIC;"
+        
+        EXACT_METRICS_RAW=""
+        max_attempts=3
+        attempt=1
+        delay=1
+        
+        while [ $attempt -le $max_attempts ]; do
+            EXACT_METRICS_RAW=$(/usr/bin/sqlite3 "/Library/Application Support/Apple/AssetCache/Metrics/Metrics.db" <<EOF
+$SQL_QUERY
+EOF
+)
+            if [ $? -eq 0 ] && [ -n "$EXACT_METRICS_RAW" ]; then
+                break
+            fi
+            if [ $attempt -lt $max_attempts ]; then
+                sleep $delay
+                delay=$((delay * 2))
+            fi
+            attempt=$((attempt + 1))
+        done
+        
+        if [ -n "$EXACT_METRICS_RAW" ]; then
+            # Clean up returns and escape double-quotes so CSV data cannot break JSON
+            EXACT_METRICS_ESC=$(echo "${EXACT_METRICS_RAW}" | tr '\r\n' _ | sed 's/"/\\"/g')
+            EXACT_METRICS='"'"${EXACT_METRICS_ESC}"'"'
+        else
+            EXACT_METRICS='""'
+        fi
     else
         EXACT_METRICS='""'
     fi
 
     # Write the two JSON file to disk after merging them and include the datestamp
-    printf "${CACHINGOUTPUT//\}\}]{\"results\":\{/,\"rundate\":$DATE,\"exact_metrics\":${EXACT_METRICS},}" > ${CACHEDIR}caching.txt
+    OUTPUT=$(printf "${CACHINGOUTPUT//\}\}]{\"results\":\{/,\"rundate\":$DATE,\"exact_metrics\":${EXACT_METRICS},}")
+    # If substitution didn't run, add rundate/exact_metrics deterministically.
+    if [[ "$OUTPUT" != *"\"rundate\":"* ]]; then
+        CLOSE='}}'
+        # Single-element payload from manager-only case: ...}}][]]
+        # Build directly from CACHINGOUTPUT to avoid any pattern/glob edge cases.
+        if [[ "$CACHINGOUTPUT" == *"}}][]]" ]]; then
+            OUTPUT="${CACHINGOUTPUT:0:${#CACHINGOUTPUT}-6},\"rundate\":$DATE,\"exact_metrics\":${EXACT_METRICS}${CLOSE}]"
+        else
+            # Two-element payload: ...}}],{"name":"locator"... -> inject before }}],"{ 
+            ENDTWO='}}],"{'
+            if [[ "$OUTPUT" == *"$ENDTWO"* ]]; then
+                OUTPUT="${OUTPUT/$ENDTWO/},\"rundate\":$DATE,\"exact_metrics\":${EXACT_METRICS}${CLOSE}],\"{\""
+            fi
+        fi
+    fi
+
+    # Validate output before writing
+    # Note: This checks for field presence, not values - works even if caching is disabled (Activated/Active false)
+    if [[ "$OUTPUT" =~ "result" ]] && [[ "$OUTPUT" =~ "Activated" ]]; then
+        echo "$OUTPUT" > ${CACHEDIR}caching.txt
+    else
+        echo "Error: Invalid output generated, not writing file"
+        exit 1
+    fi
 
 fi

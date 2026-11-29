@@ -14,9 +14,9 @@
     "bytes_served": "Cache – Bytes Servis",
     "client_requests": "Demandes des clients",
     "client_tab_title": "Mise en cache du serveur",
-"purgedbytes": "Bytes purgés",
+    "purgedbytes": "Bytes purgés",
     "date": "Date",
-"from_cache": "Depuis Cache",
+    "from_cache": "Depuis Cache",
     "from_origin": "Depuis l'origine",
     "from_peers": "Depuis leur peers",
     "importsbyhttp": "Imports par HTTP",
@@ -37,5 +37,17 @@
     "total_purged": "Total purgé",
     "widget_graph_title": "Historique des octets mis en cache",
     "widget_title": "Octets mis en cache",
-    "widget_tooltip": "Données qui ont été diffusées à partir du serveur de mise en cache OS X Server"
+    "widget_tooltip": "Données qui ont été diffusées à partir du serveur de mise en cache OS X Server",
+    "widget_icloud_title": "Caching Bytes Stored - Misc.",
+    "tooltips": {
+        "enabled_devices": "Affiche les appareils avec mise en cache activée. Chaque entrée affiche le nom de l'ordinateur.",
+        "reachable_servers": "Affiche les appareils avec des serveurs de mise en cache accessibles. Chaque entrée affiche le statut d'accessibilité.",
+        "caching": "Octets sur 30 jours : vert depuis le cache, bleu depuis l’origine, orange purgés.",
+        "usage": "Stockage du serveur de cache : libre, utilisé et limite.",
+        "media": "Livres, musique et films actuellement en cache.",
+        "icloud": "Données iCloud, iTunes U et Autres actuellement en cache.",
+        "otherdata": "Composants système (Aerial, Rosetta, Apple Intelligence), ressources (voix Siri, dictionnaires), contenu éducatif et outils de développement (Xcode).",
+        "software": "Mises à jour logicielles Mac, iOS et Apple TV actuellement en cache.",
+        "graph": "30 derniers jours : octets depuis le cache, l’origine et purgés."
+    }
 }

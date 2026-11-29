@@ -1,8 +1,8 @@
 row1:
+  caching_enabled_devices:
+  caching_reachable_servers:
   caching:
   caching_usage:
-  caching_reachable_servers:
-row2:
   caching_media:
   caching_icloud:
   caching_software:

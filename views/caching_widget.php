@@ -1,6 +1,6 @@
 <div class="col-lg-4 col-md-6">
     <div class="panel panel-default" id="caching-widget">
-        <div class="panel-heading" data-container="body" data-i18n="[title]caching.widget_tooltip">
+        <div class="panel-heading" data-container="body" data-i18n="[title]caching.tooltips.caching">
             <h3 class="panel-title"><i class="fa fa-database"></i>
                 <span data-i18n="caching.widget_title"></span>
                 <list-link data-url="/show/listing/caching/caching"></list-link>
