@@ -73,8 +73,9 @@ Table Schema
 * publicaddress - Public address of caching server
 * privateaddresses - Private address(es) of caching server
 * registrationstatus - Registration status
-* registrationstatus - Registration error code
+* registrationerror - Registration error
 * registrationresponsecode - Registration response code
+* max_cache_pressure_last_1_hour - Max cache pressure in the last hour
 * restrictedmedia - Cache contains restricted media
 * serverguid - GUID of cache server
 * startupstatus - Status of caching server
