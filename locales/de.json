@@ -38,7 +38,7 @@
     "widget_graph_title": "Aus dem Cache genutzte Bytes",
     "widget_title": "Cachenutzung in Bytes",
     "widget_tooltip": "Daten, die aus dem Caching-Server von OSX-Server genutzt wurden",
-    "widget_icloud_title": "Caching Bytes Stored - Misc.",
+    "widget_icloud_title": "Caching Bytes Stored - iCloud",
     "tooltips": {
         "enabled_devices": "Zeigt Geräte mit aktiviertem Caching. Jeder Eintrag zeigt den Computernamen.",
         "reachable_servers": "Zeigt Geräte mit erreichbaren Caching-Servern. Jeder Eintrag zeigt den Erreichbarkeitsstatus.",

@@ -38,7 +38,7 @@
     "widget_graph_title": "Historique des octets mis en cache",
     "widget_title": "Octets mis en cache",
     "widget_tooltip": "Données qui ont été diffusées à partir du serveur de mise en cache OS X Server",
-    "widget_icloud_title": "Caching Bytes Stored - Misc.",
+    "widget_icloud_title": "Caching Bytes Stored - iCloud",
     "tooltips": {
         "enabled_devices": "Affiche les appareils avec mise en cache activée. Chaque entrée affiche le nom de l'ordinateur.",
         "reachable_servers": "Affiche les appareils avec des serveurs de mise en cache accessibles. Chaque entrée affiche le statut d'accessibilité.",

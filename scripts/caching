@@ -10,7 +10,6 @@ fi
 DARWINVERSION=$(/usr/bin/uname -r | /usr/bin/cut -d . -f 1)
 CWD=$(dirname $0)
 CACHEDIR="$CWD/cache/"
-mkdir -p "$CACHEDIR"
 
 
 # If Darwin versin is 11 (OS X 10.7) or lower

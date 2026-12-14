@@ -27,60 +27,28 @@ class Caching_controller extends Module_controller
     }
 
     /**
-     * Get data for scroll widget — reachable caching server host:port values
+     * Get data for scroll widget
      *
      * @return void
      * @author tuxudo
      **/
     public function get_reachable_cache_name()
     {
-        $obj = new View();
-// One status row per machine (metric history rows have null reachability)
-        $sql = "SELECT serial_number, reachability
+        $sql = "SELECT COUNT(CASE WHEN reachability <> '' AND reachability IS NOT NULL THEN 1 END) AS count, reachability 
                 FROM caching
                 LEFT JOIN reportdata USING (serial_number)
-                WHERE reachability IS NOT NULL
-                AND reachability <> ''
-                ".get_machine_group_filter('AND');
+                ".get_machine_group_filter()."
+                GROUP BY reachability
+                ORDER BY count DESC";
 
         $queryobj = new Caching_model;
-        $counts = [];
-        foreach ($queryobj->query($sql) as $row) {
-            // Values may be a single host:port or "host:port, host:port" from implode
-            $parts = preg_split('/\s*,\s*/', $row->reachability);
-            $seen = [];
-            foreach ($parts as $hostport) {
-                $hostport = trim($hostport);
-                if ($hostport === '' || isset($seen[$hostport])) {
-                    continue;
-                }
-                $seen[$hostport] = true;
-                if (! isset($counts[$hostport])) {
-                    $counts[$hostport] = 0;
-                }
-                $counts[$hostport]++;
-            }
-        }
-
-        // Optional prefix filter (e.g. ?prefix=192.168.)
-        if (isset($_GET['prefix']) && $_GET['prefix']) {
-            $prefix = $_GET['prefix'];
-            $counts = array_filter(
-                $counts,
-                function ($hostport) use ($prefix) {
-                    return strpos($hostport, $prefix) === 0;
-                },
-                ARRAY_FILTER_USE_KEY
-            );
-        }
-
-        arsort($counts);
+        
         $out = [];
-        foreach ($counts as $reachability => $count) {
-            $out[] = (object) [
-                'reachability' => $reachability,
-                'count' => $count,
-            ];
+        foreach ($queryobj->query($sql) as $obj) {
+            if ("$obj->count" !== "0") {
+                $obj->reachability = $obj->reachability ? $obj->reachability : 'Unknown';
+                $out[] = $obj;
+            }
         }
 
         jsonView($out);
@@ -657,8 +625,10 @@ $queryobj = new Caching_model();
                         sum(bytespurgedtotal) AS purgedbytes,
                         sum(bytesfromorigintoclients) AS fromorigin
                         FROM caching
+                        LEFT JOIN reportdata USING (serial_number)
                         WHERE serial_number = ?
-                        AND collectiondateepoch > ?";
+                        AND collectiondateepoch > ?
+                        ".get_machine_group_filter('AND');
 
         $caching_array = $queryobj->query($sql, [$serial_number, $pastThirtyOne]);
 
