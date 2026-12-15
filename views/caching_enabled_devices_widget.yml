@@ -7,7 +7,6 @@ icon: fa-hdd-o
 listing_link: /show/listing/caching/caching
 search_key: computer_name
 url_type: client_detail
-badge: none
 clickable_url: /clients/detail/{serial_number}#tab_caching-tab
 
 

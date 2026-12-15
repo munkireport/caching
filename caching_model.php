@@ -77,37 +77,18 @@ class Caching_model extends \Model
      **/
     public function get_reachable_cache_name()
     {
-        $sql = "SELECT serial_number, reachability
+        $sql = "SELECT COUNT(CASE WHEN reachability <> '' AND reachability IS NOT NULL THEN 1 END) AS count, reachability 
                 FROM caching
                 LEFT JOIN reportdata USING (serial_number)
-                WHERE reachability IS NOT NULL
-                AND reachability <> ''
-                ".get_machine_group_filter('AND');
-
-        $counts = [];
-        foreach ($this->query($sql) as $row) {
-            $parts = preg_split('/\s*,\s*/', $row->reachability);
-            $seen = [];
-            foreach ($parts as $hostport) {
-                $hostport = trim($hostport);
-                if ($hostport === '' || isset($seen[$hostport])) {
-                    continue;
-                }
-                $seen[$hostport] = true;
-                if (! isset($counts[$hostport])) {
-                    $counts[$hostport] = 0;
-                }
-                $counts[$hostport]++;
-            }
-        }
-
-        arsort($counts);
+                ".get_machine_group_filter()."
+                GROUP BY reachability
+                ORDER BY count DESC";
         $out = [];
-        foreach ($counts as $reachability => $count) {
-            $out[] = (object) [
-                'reachability' => $reachability,
-                'count' => $count,
-            ];
+        foreach ($this->query($sql) as $obj) {
+            if ("$obj->count" !== "0") {
+                $obj->reachability = $obj->reachability ? $obj->reachability : 'Unknown';
+                $out[] = $obj;
+            }
         }
 
         return $out;

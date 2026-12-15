@@ -116,7 +116,9 @@ $queryobj = new Caching_model();
                             totalbytesimported AS 'totalbytesimported',
                             max_cache_pressure_last_1_hour AS 'max_cache_pressure_last_1_hour'
                             FROM caching 
-                            WHERE serial_number = ?
+                            LEFT JOIN reportdata USING (serial_number)
+                            ".get_machine_group_filter()."
+                            AND serial_number = ?
                             ORDER BY collectiondateepoch DESC";
 
             $caching_tab = $queryobj->query($sql, [$serial_number]);
@@ -162,7 +164,9 @@ $queryobj = new Caching_model();
                             totalbytesimported AS 'totalbytesimported',
                             max_cache_pressure_last_1_hour AS 'max_cache_pressure_last_1_hour'
                             FROM caching
-                            WHERE serial_number = ? AND activated <> ''";
+                            LEFT JOIN reportdata USING (serial_number)
+                            ".get_machine_group_filter()."
+                            AND serial_number = ? AND activated <> ''";
 
             // Get the new 10.13+ data
             $caching_tab_new = $queryobj->query($sql, [$serial_number]);
@@ -190,7 +194,9 @@ $queryobj = new Caching_model();
                             SUM(importsbyhttp) AS 'importsbyhttp',
                             SUM(importsbyxpc) AS 'importsbyxpc'
                             FROM caching
-                            WHERE serial_number = ? AND collectiondate <> '' 
+                            LEFT JOIN reportdata USING (serial_number)
+                            ".get_machine_group_filter()."
+                            AND serial_number = ? AND collectiondate <> '' 
                             GROUP BY groupdate
                             ORDER BY groupdate ASC";
 
@@ -231,7 +237,9 @@ $queryobj = new Caching_model();
                             SUM(importsbyhttp) AS 'importsbyhttp',
                             SUM(importsbyxpc) AS 'importsbyxpc'
                             FROM caching 
-                            WHERE serial_number = ?
+                            LEFT JOIN reportdata USING (serial_number)
+                            ".get_machine_group_filter()."
+                            AND serial_number = ?
                             GROUP BY groupdate
                             ORDER BY groupdate DESC";
 
@@ -251,7 +259,9 @@ $queryobj = new Caching_model();
                 $sql_daily = "SELECT strftime('%Y-%m-%d', collectiondateepoch, 'unixepoch', 'utc') AS date,
                                     sum(bytespurgedtotal) AS daily_purged
                              FROM caching
-                             WHERE serial_number = ?
+                             LEFT JOIN reportdata USING (serial_number)
+                             ".get_machine_group_filter()."
+                             AND serial_number = ?
                              AND collectiondateepoch > ?
                              GROUP BY date";
                 break;
@@ -259,7 +269,9 @@ $queryobj = new Caching_model();
                 $sql_daily = "SELECT DATE(CONVERT_TZ(FROM_UNIXTIME(collectiondateepoch), @@session.time_zone, '+00:00')) AS date,
                                     sum(bytespurgedtotal) AS daily_purged
                              FROM caching
-                             WHERE serial_number = ?
+                             LEFT JOIN reportdata USING (serial_number)
+                             ".get_machine_group_filter()."
+                             AND serial_number = ?
                              AND collectiondateepoch > ?
                              GROUP BY date";
                 break;
@@ -296,7 +308,9 @@ $queryobj = new Caching_model();
                             SUM(importsbyhttp) AS 'importsbyhttp',
                             SUM(importsbyxpc) AS 'importsbyxpc'
                         FROM caching
-                        WHERE serial_number = ?
+                        LEFT JOIN reportdata USING (serial_number)
+                        ".get_machine_group_filter()."
+                        AND serial_number = ?
                           AND collectiondateepoch > ?";
 
         $last30 = $queryobj->query($sql_totals, [$serial_number, $pastThirtyOne]);
@@ -750,28 +764,26 @@ $queryobj = new Caching_model();
       */
      public function caching_enabled_devices()
      {
-         $obj = new View();
-// Use Eloquent for reliability and built-in group filtering
-        $rows = Machine_model::select('machine.serial_number', 'machine.computer_name')
-            ->join('caching', 'caching.serial_number', '=', 'machine.serial_number')
-            ->where(function($q){
-                $q->where('caching.activated', 1)->orWhere('caching.active', 1);
-            })
-            ->where('machine.os_version', '>=', 110000) // macOS 11+
-            ->filter() // honors machine group/archive filters
-            ->orderBy('machine.computer_name')
-            ->get()
-            ->toArray();
+        $queryobj = new Caching_model();
 
-        $out = array_map(function($row){
-            return [
+        $sql = "SELECT machine.serial_number, machine.computer_name
+                        FROM caching
+                        LEFT JOIN reportdata USING (serial_number)
+                        LEFT JOIN machine USING (serial_number)
+                        WHERE (activated = 1 OR active = 1)
+                        AND machine.os_version >= 110000
+                        ".get_machine_group_filter('AND')."
+                        ORDER BY machine.computer_name";
+
+        $out = [];
+        foreach ($queryobj->query($sql) as $obj) {
+            $out[] = [
                 // Append anchor to deep-link directly to caching tab
-                'serial_number' => $row['serial_number'] . '#tab_caching-tab',
-                'computer_name' => $row['computer_name'] ?: 'Unknown',
+                'serial_number' => $obj->serial_number . '#tab_caching-tab',
+                'computer_name' => $obj->computer_name ?: 'Unknown',
             ];
-        }, $rows);
+        }
 
-        // Return a top-level array for scrollbox consumption
         jsonView($out);
      }
 

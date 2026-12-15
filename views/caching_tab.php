@@ -5,7 +5,7 @@
     <div class="col-md-12">
         <div class="panel panel-default">
             <div class="panel-heading" data-container="body" data-i18n="[title]caching.tooltips.graph">
-                <h3 class="panel-title"><i class="fa fa-line-chart"></i>
+                <h3 class="panel-title">
                     <span data-i18n="caching.widget_title"></span>
                 </h3>
             </div>

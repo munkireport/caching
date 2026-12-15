@@ -66,7 +66,7 @@ else
     MANAGER="$MANAGER_RAW"
     if [[ "$MANAGER" =~ \"MaxCachePressureLast1Hour\":([0-9.]+) ]]; then
         PRESSURE_RAW="${BASH_REMATCH[1]}"
-        PRESSURE_VALUE=$(awk -v p="$PRESSURE_RAW" 'BEGIN { printf "%d", int(p + 0.999999) }')
+        PRESSURE_VALUE=$(/usr/bin/awk -v p="$PRESSURE_RAW" 'BEGIN { printf "%d", int(p + 0.999999) }')
         MANAGER="${MANAGER/\"MaxCachePressureLast1Hour\":$PRESSURE_RAW/\"MaxCachePressureLast1Hour\":$PRESSURE_VALUE}"
     fi
 
@@ -126,7 +126,7 @@ EOF
         
         if [ -n "$EXACT_METRICS_RAW" ]; then
             # Clean up returns and escape double-quotes so CSV data cannot break JSON
-            EXACT_METRICS_ESC=$(echo "${EXACT_METRICS_RAW}" | tr '\r\n' _ | sed 's/"/\\"/g')
+            EXACT_METRICS_ESC=$(echo "${EXACT_METRICS_RAW}" | /usr/bin/tr '\r\n' _ | /usr/bin/sed 's/"/\\"/g')
             EXACT_METRICS='"'"${EXACT_METRICS_ESC}"'"'
         else
             EXACT_METRICS='""'
