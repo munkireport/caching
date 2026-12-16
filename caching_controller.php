@@ -470,7 +470,7 @@ $cachingdata = new Caching_model();
         $serial_number = preg_replace("/[^A-Za-z0-9_\-]/", '', $serial_number);
         
         $obj = new View();
-$cachingdata = new Caching_model();
+        $cachingdata = new Caching_model();
         $pastThirtyOne = (time()-2678400);
 
         // bytespurgedtotal represents purge amount per time period (60 min), so SUM per day
@@ -482,8 +482,10 @@ $cachingdata = new Caching_model();
                                sum(bytesfromorigintoclients) AS fromorigin,
                                sum(bytespurgedtotal) AS daily_purged
                         FROM caching
+                        LEFT JOIN reportdata USING (serial_number)
                         WHERE serial_number = ?
                         AND collectiondateepoch > ?
+                        ".get_machine_group_filter('AND')."
                         GROUP BY date
                         ORDER BY date";
                 break;
@@ -493,8 +495,10 @@ $cachingdata = new Caching_model();
                                sum(bytesfromorigintoclients) AS fromorigin,
                                sum(bytespurgedtotal) AS daily_purged
                         FROM caching
+                        LEFT JOIN reportdata USING (serial_number)
                         WHERE serial_number = ?
                         AND collectiondateepoch > ?
+                        ".get_machine_group_filter('AND')."
                         GROUP BY date
                         ORDER BY date";
                 break;
