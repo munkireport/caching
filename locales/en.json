@@ -86,5 +86,18 @@
     "widget_reachable_servers": "Reachable Caching Servers",
     "widget_usage_title": "Caching Server Usage",
     "widget_title": "Caching Bytes Served",
-    "widget_tooltip": "Data that has been served from OS X Server's Caching Server"
+    "widget_tooltip": "Data that has been served from OS X Server's Caching Server",
+    "max_cache_pressure_last_1_hour": "Max Cache Pressure (Last Hour)",
+    "widget_enabled_devices": "Asset Cache Servers",
+    "tooltips": {
+        "enabled_devices": "Computers with Content Caching enabled.",
+        "reachable_servers": "Whether clients can reach a caching server.",
+        "caching": "Bytes served last 30 days: green from cache, blue from origin, orange purged.",
+        "usage": "Caching server storage: free, used, and cache limit.",
+        "media": "Cached books, music, and movies on caching servers.",
+        "icloud": "Cached iCloud, iTunes U, and Other data on caching servers.",
+        "otherdata": "System components (Aerial, Rosetta, Apple Intelligence), assets (Siri voices, dictionaries), educational content, and developer tools (Xcode).",
+        "software": "Cached Mac, iOS, and Apple TV software updates currently stored on caching servers.",
+        "graph": "Last 30 days: bytes from cache, origin, and purged."
+    }
 }

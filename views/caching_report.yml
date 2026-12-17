@@ -7,4 +7,5 @@ row2:
   caching_icloud:
   caching_software:
 row3:
+  caching_enabled_devices:
   caching_graph:

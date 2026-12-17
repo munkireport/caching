@@ -35,3 +35,4 @@ table:
   - {i18n_header: caching.totalbytesstoredfrompeers, column: caching.totalbytesstoredfrompeers, formatter: caching_fileSize}
   - {i18n_header: caching.totalbytesdropped, column: caching.totalbytesdropped, formatter: caching_fileSize}
   - {i18n_header: caching.totalbytesimported, column: caching.totalbytesimported, formatter: caching_fileSize}
+  - {i18n_header: caching.max_cache_pressure_last_1_hour, column: caching.max_cache_pressure_last_1_hour, formatter: caching_percentage}

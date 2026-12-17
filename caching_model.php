@@ -66,6 +66,7 @@ class Caching_model extends \Model
         $this->rs['totalbytesstoredfromparents'] = 0;
         $this->rs['totalbytesstoredfrompeers'] = 0;
         $this->rs['reachability'] = ""; // end of High Sierra Columns
+        $this->rs['max_cache_pressure_last_1_hour'] = 0; // New field for cache pressure
     }
 
     // ------------------------------------------------------------------------
@@ -154,6 +155,12 @@ class Caching_model extends \Model
 
             // Process JSON into PHP object thingy
             $cachingjson = json_decode($data, true);
+            if ($cachingjson === null && $data !== 'null') {
+                throw new \Exception('Caching data is not valid JSON');
+            }
+            if (! is_array($cachingjson) || ! isset($cachingjson[0]['result'])) {
+                throw new \Exception('Caching data missing expected structure (array with result)');
+            }
 
             // Translate caching object strings to db fields
             $translate = array(
@@ -184,7 +191,8 @@ class Caching_model extends \Model
                 'TotalBytesReturnedToPeers' => 'totalbytesreturnedtopeers',
                 'TotalBytesStoredFromOrigin' => 'totalbytesstoredfromorigin',
                 'TotalBytesStoredFromParents' => 'totalbytesstoredfromparents',
-                'TotalBytesStoredFromPeers' => 'totalbytesstoredfrompeers'
+                'TotalBytesStoredFromPeers' => 'totalbytesstoredfrompeers',
+                'MaxCachePressureLast1Hour' => 'max_cache_pressure_last_1_hour'
             );
 
             $cachedetailstranslate = array (
@@ -207,25 +215,31 @@ class Caching_model extends \Model
             foreach ($translate as $search => $field) { 
 
                 if ((is_null($cachingjson) || ! is_array($cachingjson) || ! array_key_exists(0, $cachingjson) || ! is_array($cachingjson[0]["result"])) && ! in_array($field, $booleans)){
-                    // If not an array, null the field
-                    $this->$field = '';
+                    // If not an array, null the field (not '' — MariaDB rejects '' for ints)
+                    $this->$field = null;
 
                 } else if (! array_key_exists($search, $cachingjson[0]["result"]) && ! in_array($field, $booleans)){
                     // Skip keys that may not exist and null the value
-                    $this->$field = '';
+                    $this->$field = null;
 
                     // Format booleans before processing
-                } else if (in_array($field, $booleans) && ($cachingjson[0]["result"][$search] == "true" || $cachingjson[0]["result"][$search] == "1")) {
+                } else if (in_array($field, $booleans) && ($cachingjson[0]["result"][$search] === true || $cachingjson[0]["result"][$search] == "true" || $cachingjson[0]["result"][$search] == "1")) {
                     // Send a 1 to the db
-                    $this->$field = '1';
+                    $this->$field = 1;
 
-                } else if (in_array($field, $booleans) && ($cachingjson[0]["result"][$search] == "false" || $cachingjson[0]["result"][$search] == "0" || $cachingjson[0]["result"][$search] == "")) {
-                    // Send a 0 to the db
-                    $this->$field = '0';
+                } else if (in_array($field, $booleans) && ($cachingjson[0]["result"][$search] === false || $cachingjson[0]["result"][$search] == "false" || $cachingjson[0]["result"][$search] == "0" || $cachingjson[0]["result"][$search] == "")) {
+                    // Send a 0 to the db (PHP false must not become '')
+                    $this->$field = 0;
 
                 } else if (! empty($cachingjson[0]["result"][$search]) && ! is_array($cachingjson[0]["result"][$search])) {
                     // If key is not empty, save it to the object
-                    $this->$field = $cachingjson[0]["result"][$search];
+                    $value = $cachingjson[0]["result"][$search];
+                    // PDO binds PHP false as '', which MariaDB rejects for integer columns
+                    if (is_bool($value)) {
+                        $this->$field = (int) $value;
+                    } else {
+                        $this->$field = $value;
+                    }
                     
                 } else if (is_array($cachingjson[0]["result"][$search]) && ! in_array($field, $nestedarrays) && ! empty($cachingjson[0]["result"][$search])){
                     // If is an array and not a nested array, and is not empty, condense it to a string and save it
@@ -240,16 +254,16 @@ class Caching_model extends \Model
                             $this->$detailsfield = $cachingjson[0]["result"][$search][$detailssearch];
                         } else {
                             // Else, set value to zero
-                            $this->$detailsfield = "0";
+                            $this->$detailsfield = 0;
                         }
                     }
 
-                } else if ($cachingjson[0]["result"][$search] == "0" && ! is_array($cachingjson[0]["result"][$search])){
+                } else if (($cachingjson[0]["result"][$search] === 0 || $cachingjson[0]["result"][$search] === "0") && ! is_array($cachingjson[0]["result"][$search])){
                     // Set the value to 0 if it's 0
-                    $this->$field = "0";
+                    $this->$field = 0;
                 } else {
-                    // Else, null the value
-                    $this->$field = '';
+                    // Else, null the value (not '' — MariaDB rejects '' for ints)
+                    $this->$field = null;
                 }
             }
 
@@ -286,7 +300,8 @@ class Caching_model extends \Model
                             $this->bytespurgedyoungerthan1day = $metric_array[3];
                             $this->bytespurgedyoungerthan7days = $metric_array[4];
                             $this->bytespurgedyoungerthan30days = $metric_array[5];
-                            $this->bytespurgedtota = $metric_array[6];
+                            // Correct assignment for total bytes purged
+                            $this->bytespurgedtotal = $metric_array[6];
                             $this->bytesfrompeerstoclients = $metric_array[7];
                             $this->bytesfromorigintopeers = $metric_array[8];
                             $this->bytesfromorigintoclients = $metric_array[9];
@@ -298,10 +313,10 @@ class Caching_model extends \Model
                             $this->repliesfromorigintoclients = $metric_array[15];
                             $this->repliesfromcachetopeers = $metric_array[16];
                             $this->repliesfromcachetoclients = $metric_array[17];
-                            $this->bytesimportedbyxpc = $metric_array[17];
-                            $this->bytesimportedbyhttp = $metric_array[17];
-                            $this->importsbyxpc = $metric_array[18];
-                            $this->importsbyhttp = $metric_array[19];
+                            $this->bytesimportedbyxpc = $metric_array[18];
+                            $this->bytesimportedbyhttp = $metric_array[19];
+                            $this->importsbyxpc = $metric_array[20];
+                            $this->importsbyhttp = $metric_array[21];
 
                             // null out the rest of the columns because we don't need duplicate data
                             $this->activated = null;

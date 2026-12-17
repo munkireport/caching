@@ -22,6 +22,7 @@ if (!conf('caching_show_itemized')) {
             'caching_graph' => array('view' => 'caching_graph_widget'),
             'caching_usage' => array('view' => 'caching_usage_widget'),
             'caching_reachable_servers' => array('view' => 'caching_reachable_servers_widget'),
+            'caching_enabled_devices' => array('view' => 'caching_enabled_devices_widget'),
         ),
         'reports' => array(
             'caching' => array('view' => 'caching_report', 'i18n' => 'caching.reporttitle'),
@@ -45,6 +46,7 @@ if (!conf('caching_show_itemized')) {
             'caching_graph' => array('view' => 'caching_graph_widget'),
             'caching_usage' => array('view' => 'caching_usage_widget'),
             'caching_reachable_servers' => array('view' => 'caching_reachable_servers_widget'),
+            'caching_enabled_devices' => array('view' => 'caching_enabled_devices_widget'),
         ),
         'reports' => array(
             'caching' => array('view' => 'caching_report', 'i18n' => 'caching.reporttitle'),
